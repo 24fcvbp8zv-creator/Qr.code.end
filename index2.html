@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR SHIELD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+  /* الألوان: 60% كحلي غامق، 30% رمادي، 10% أخضر فسفوري */
+  :root{
+    --navy:#131A2D;
+    --navy-deep:#0E1424;
+    --navy-2:#0A0F1C;
+    --gray:#959CAA;
+    --gray-dim:#6B7283;
+    --green:#3DFF8B;
+    --green-hover:#62FFA5;
+    --green-soft:rgba(61,255,139,.12);
+    --red:#FF6B6B;
+    --red-soft:rgba(255,107,107,.12);
+
+    --bg:var(--navy-deep);
+    --surface:var(--navy);
+    --surface-2:var(--navy-2);
+    --ink:#F1F3F7;
+    --ink-2:var(--gray);
+    --ink-3:var(--gray-dim);
+    --line:rgba(149,156,170,.16);
+    --line-strong:rgba(149,156,170,.3);
+
+    --r-sm:8px; --r-md:12px; --r-lg:16px;
+    --ease:cubic-bezier(.2,.7,.2,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
+    font-size:15px;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input{font-family:inherit}
+  svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- الشعار ---------- */
+  .top{display:flex;justify-content:center;padding:44px 20px 0}
+  .logo{
+    width:56px;height:56px;border-radius:14px;
+    background:var(--surface);border:1px solid var(--line-strong);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--green);cursor:default;user-select:none;
+    transition:border-color .2s var(--ease);
+  }
+  .logo:hover{border-color:var(--green)}
+  .logo svg{width:26px;height:26px}
+
+  /* ---------- المحتوى ---------- */
+  .page{max-width:600px;margin:36px auto 0;padding:0 20px 56px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+  .tab{display:flex;align-items:center;justify-content:center;gap:8px;background:none;border:1px solid transparent;padding:10px 8px;border-radius:var(--r-sm);font-size:14px;font-weight:500;color:var(--ink-2);cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+  .tab:hover{color:var(--ink)}
+  .tab[aria-selected="true"]{background:var(--surface);color:var(--ink);font-weight:600;border-color:var(--line-strong)}
+  .tab[aria-selected="true"] svg.i{color:var(--green)}
+  .tab svg.i{width:17px;height:17px}
+  .pane{display:none;padding:28px 24px}
+  .pane.on{display:block}
+
+  /* منطقة الالتقاط */
+  .drop{text-align:center;padding:36px 18px;border:1px dashed var(--line-strong);border-radius:var(--r-md);background:var(--surface-2)}
+  .drop-ico{width:52px;height:52px;margin:0 auto 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:var(--green)}
+  .drop-ico svg.i{width:24px;height:24px}
+  .drop h2{font-size:16px;font-weight:600;margin:0 0 4px;color:var(--ink)}
+  .drop p{font-size:14px;color:var(--ink-2);margin:0 0 22px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin:0 auto}
+
+  /* الأزرار */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--green);color:var(--navy-2);border:1px solid var(--green);border-radius:var(--r-sm);
+    padding:11px 16px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;
+    transition:background .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease);
+    user-select:none;text-decoration:none;
+  }
+  .btn svg.i{width:17px;height:17px}
+  .btn:hover{background:var(--green-hover);border-color:var(--green-hover)}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.45;cursor:default;background:var(--green);border-color:var(--green)}
+  .btn.outline{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
+  .btn.outline:hover{background:#1B2440;border-color:var(--gray)}
+  .btn.block{width:100%}
+
+  input[type=file]{display:none}
+
+  /* الكاميرا */
+  .cam{position:relative;background:#000;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;margin-bottom:14px;min-height:200px}
+  video{width:100%;display:none;max-height:380px;object-fit:cover}
+  video.on{display:block}
+  .cam-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:14px}
+  .cam-empty svg.i{width:30px;height:30px;margin:0 auto 6px;display:block}
+
+  /* الإدخال اليدوي */
+  .field-label{display:block;font-size:13px;font-weight:500;color:var(--ink-2);margin-bottom:10px}
+  .field{display:flex;gap:10px}
+  input.text{
+    flex:1;min-width:0;background:var(--surface-2);
+    border:1px solid var(--line-strong);border-radius:var(--r-sm);
+    padding:11px 14px;font-size:15px;color:var(--ink);
+    direction:ltr;text-align:left;
+    transition:border-color .2s var(--ease),box-shadow .2s var(--ease);
+  }
+  input.text::placeholder{color:var(--ink-3)}
+  input.text:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+
+  .status{font-size:14px;color:var(--ink-2);min-height:24px;margin-top:16px;text-align:center}
+  .status.err{color:var(--red)}
+
+  /* ---------- النتيجة ---------- */
+  .result{margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;animation:rise .35s var(--ease) both}
+  .result-head{display:flex;align-items:center;gap:14px;padding:20px 22px;border-bottom:1px solid var(--line)}
+  .badge{width:46px;height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;border:1px solid currentColor}
+  .badge svg.i{width:22px;height:22px;stroke-width:2}
+  .result-title{font-size:12px;color:var(--ink-3);margin:0}
+  .result-value{font-size:22px;font-weight:700;margin:0;line-height:1.25}
+  .result-body{padding:18px 22px 20px}
+  .url-box{direction:ltr;text-align:left;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 13px;margin-bottom:12px}
+  .reasons{margin:0;padding:0;list-style:none}
+  .reasons li{padding:4px 0;font-size:14px;color:var(--ink-2)}
+
+  .SAFE .badge{background:var(--green-soft);color:var(--green)}
+  .SAFE .result-value{color:var(--green)}
+  .DANGEROUS .badge{background:var(--red-soft);color:var(--red)}
+  .DANGEROUS .result-value{color:var(--red)}
+  .UNKNOWN .badge{background:rgba(149,156,170,.12);color:var(--gray)}
+  .UNKNOWN .result-value{color:var(--gray)}
+
+  /* ---------- دائرة التحميل ---------- */
+  .loader{position:fixed;inset:0;background:rgba(14,20,36,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50}
+  .loader.on{display:flex}
+  .spinner{width:40px;height:40px;border-radius:50%;border:3px solid rgba(61,255,139,.15);border-top-color:var(--green);animation:spin .75s linear infinite}
+  .loader-text{font-size:14px;color:var(--ink-2)}
+
+  /* ---------- نافذة الإعدادات ---------- */
+  .modal{display:none;position:fixed;inset:0;background:rgba(10,15,28,.75);align-items:center;justify-content:center;padding:20px;z-index:60}
+  .modal.on{display:flex}
+  .modal-box{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-lg);width:100%;max-width:420px;padding:24px}
+  .modal-box h2{font-size:17px;font-weight:700;margin:0 0 4px;color:var(--ink)}
+  .modal-box p{font-size:13px;color:var(--ink-3);margin:0 0 18px}
+  .modal-box .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;max-width:none}
+
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+  @media(max-width:460px){
+    .actions{grid-template-columns:1fr}
+    .tab{font-size:13px;padding:10px 4px}
+    .tab svg.i{display:none}
+    .pane{padding:22px 16px}
+    .result-head,.result-body{padding-inline:18px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo" id="brand" role="img" aria-label="QR SHIELD">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9.5 12l1.8 1.8L15 10"/></svg>
+  </div>
+</header>
+
+<main class="page">
+
+  <div class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="photo">
+        <svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="M8.5 6l1.4-2h4.2l1.4 2"/></svg>
+        التقاط أو رفع
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="live">
+        <svg class="i" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        كاميرا مباشرة
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="text">
+        <svg class="i" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        إدخال يدوي
+      </button>
+    </div>
+
+    <div class="pane on" id="pane-photo">
+      <div class="drop">
+        <div class="drop-ico"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h2M21 18v3"/></svg></div>
+        <h2>صوّر الكود أو اختر صورة</h2>
+        <p>وجّه الكاميرا نحو كود QR، أو اختر صورة محفوظة.</p>
+        <div class="actions">
+          <label class="btn" for="capture">
+            <svg class="i" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            التقاط صورة
+          </label>
+          <label class="btn outline" for="file">
+            <svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            اختيار صورة
+          </label>
+        </div>
+      </div>
+      <input type="file" id="capture" accept="image/*" capture="environment">
+      <input type="file" id="file" accept="image/*">
+    </div>
+
+    <div class="pane" id="pane-live">
+      <div class="cam">
+        <video id="video" playsinline muted></video>
+        <div class="cam-empty" id="camEmpty">
+          <div style="text-align:center">
+            <svg class="i" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            الكاميرا متوقفة
+          </div>
+        </div>
+      </div>
+      <button class="btn block" id="camStart">تشغيل الكاميرا</button>
+      <button class="btn outline block" id="camStop" style="display:none;margin-top:10px">إيقاف الكاميرا</button>
+    </div>
+
+    <div class="pane" id="pane-text">
+      <label class="field-label" for="input">الصق الرابط</label>
+      <div class="field">
+        <input type="text" id="input" class="text" placeholder="https://example.com" autocomplete="off">
+        <button class="btn" id="go">افحص</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div id="result"></div>
+</main>
+
+<canvas id="cv" style="display:none"></canvas>
+
+<div class="loader" id="loader">
+  <div class="spinner"></div>
+  <div class="loader-text" id="loaderText">جاري التحميل…</div>
+</div>
+
+<div class="modal" id="settings">
+  <div class="modal-box">
+    <h2>مفتاح API</h2>
+    <p>يُحفظ على هذا الجهاز فقط.</p>
+    <label class="field-label" for="gsbKeyIn">المفتاح</label>
+    <input type="password" id="gsbKeyIn" class="text" autocomplete="off">
+    <div class="actions">
+      <button class="btn outline" id="closeKeys">إلغاء</button>
+      <button class="btn" id="saveKeys">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const getKey = () => localStorage.getItem("qrshield_gsb") || "";
+
+/* ---------- دائرة التحميل ---------- */
+function busy(on, text){
+  $("loaderText").textContent = text || "جاري التحميل…";
+  $("loader").classList.toggle("on", !!on);
+}
+window.addEventListener("load", () => busy(false));
+
+/* ---------- لوحة المفتاح: 4 ضغطات على الشعار ---------- */
+let taps = [];
+$("brand").addEventListener("click", () => {
+  const now = Date.now();
+  taps = taps.filter(t => now - t < 2000);
+  taps.push(now);
+  if(taps.length >= 4){
+    taps = [];
+    $("gsbKeyIn").value = getKey();
+    $("settings").classList.add("on");
+  }
+});
+$("saveKeys").addEventListener("click", () => {
+  localStorage.setItem("qrshield_gsb", $("gsbKeyIn").value.trim());
+  $("settings").classList.remove("on");
+});
+$("closeKeys").addEventListener("click", () => $("settings").classList.remove("on"));
+
+/* ---------- التبويبات ---------- */
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === t));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + t.dataset.tab));
+  if(t.dataset.tab !== "live") stopCam();
+}));
+
+function setStatus(t, isErr=false){
+  const el = $("status");
+  el.textContent = t;
+  el.className = "status" + (isErr ? " err" : "");
+}
+
+function normalize(raw){
+  let u = raw.trim();
+  if(!u) throw new Error("الرابط فارغ");
+  if(!/^https?:\/\//i.test(u)) u = "http://" + u;
+  let p;
+  try { p = new URL(u); } catch { throw new Error("الرابط غير صالح"); }
+  if(!p.hostname.includes(".")) throw new Error("الرابط غير صالح");
+  return p.href;
+}
+
+async function gsbCheck(url){
+  const key = getKey();
+  if(!key) return {ok:false, error:"المفتاح غير مضاف. اضغط على الشعار 4 مرات."};
+  try{
+    const r = await fetch("https://safebrowsing.googleapis.com/v4/threatMatches:find?key="+encodeURIComponent(key), {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        client:{clientId:"qr-shield", clientVersion:"1.0"},
+        threatInfo:{
+          threatTypes:["MALWARE","SOCIAL_ENGINEERING","UNWANTED_SOFTWARE","POTENTIALLY_HARMFUL_APPLICATION"],
+          platformTypes:["ANY_PLATFORM"],
+          threatEntryTypes:["URL"],
+          threatEntries:[{url}]
+        }
+      })
+    });
+    if(!r.ok) return {ok:false, error:"خطأ "+r.status+" من Google. تأكد إن الخدمة مفعّلة والمفتاح صحيح."};
+    const d = await r.json();
+    return {ok:true, matches:(d.matches||[]).map(m=>m.threatType)};
+  }catch{
+    return {ok:false, error:"تعذر الاتصال بـGoogle"};
+  }
+}
+
+const LABELS = {SAFE:"آمن", DANGEROUS:"خطير", UNKNOWN:"لم نتمكن من الحكم"};
+const ICONS = {
+  SAFE:'<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  DANGEROUS:'<svg class="i" viewBox="0 0 24 24"><path d="M12 8v5M12 16.5h.01"/><path d="M10.3 3.9L2.6 17.3A2 2 0 0 0 4.3 20.3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+  UNKNOWN:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 1 1 4.2 2.8c-.8.4-1.3 1-1.3 2V15"/><path d="M12 18.5h.01"/></svg>'
+};
+
+function render(url, verdict, reasons){
+  $("result").innerHTML = `
+    <div class="result ${verdict}">
+      <div class="result-head">
+        <div class="badge">${ICONS[verdict]}</div>
+        <div>
+          <p class="result-title">نتيجة الفحص</p>
+          <p class="result-value">${LABELS[verdict]}</p>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="url-box">${esc(url)}</div>
+        <ul class="reasons">${reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
+      </div>
+    </div>`;
+}
+
+async function analyze(raw){
+  let url;
+  try { url = normalize(raw); }
+  catch(e){ setStatus(e.message, true); return; }
+
+  $("input").value = url;
+  $("go").disabled = true;
+  $("result").innerHTML = "";
+  setStatus("");
+  busy(true, "جاري فحص الرابط…");
+
+  const gsb = await gsbCheck(url);
+  let verdict, reasons;
+  if(!gsb.ok){
+    verdict = "UNKNOWN";
+    reasons = [gsb.error];
+  } else if(gsb.matches.length){
+    verdict = "DANGEROUS";
+    reasons = ["Google Safe Browsing صنّف هذا الرابط: " + gsb.matches.join("، ")];
+  } else {
+    verdict = "SAFE";
+    reasons = ["الرابط غير موجود في قوائم التهديدات المعروفة لدى Google."];
+  }
+
+  busy(false);
+  render(url, verdict, reasons);
+  $("go").disabled = false;
+}
+
+$("go").addEventListener("click", () => analyze($("input").value));
+$("input").addEventListener("keydown", e => { if(e.key === "Enter") analyze($("input").value); });
+
+/* ---------- قراءة QR ---------- */
+function withTimeout(p, ms, msg){
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+}
+
+async function decodeQr(source, w, h){
+  if("BarcodeDetector" in window){
+    try{
+      const det = new BarcodeDetector({formats:["qr_code"]});
+      const codes = await withTimeout(det.detect(source), 8000, "timeout");
+      if(codes.length) return codes[0].rawValue;
+    }catch{}
+  }
+  if(typeof jsQR === "function"){
+    const scale = Math.min(1, 1600 / Math.max(w, h));
+    const c = $("cv");
+    c.width = Math.max(1, Math.round(w * scale));
+    c.height = Math.max(1, Math.round(h * scale));
+    const ctx = c.getContext("2d", {willReadFrequently:true});
+    ctx.drawImage(source, 0, 0, c.width, c.height);
+    const d = ctx.getImageData(0, 0, c.width, c.height);
+    const code = jsQR(d.data, d.width, d.height);
+    return code ? code.data : null;
+  }
+  throw new Error("ما قدرنا نقرأ الصورة. تأكد من الإنترنت وحدّث الصفحة.");
+}
+
+async function readQrFromFile(f){
+  if(!f) return;
+  $("result").innerHTML = "";
+  busy(true, "جاري قراءة الكود…");
+  try{
+    const bmp = await createImageBitmap(f);
+    const text = await decodeQr(bmp, bmp.width, bmp.height);
+    busy(false);
+    if(text) analyze(text);
+    else setStatus("لم نجد كود QR في الصورة. جرّب صورة أوضح أو قرّب الكاميرا.", true);
+  }catch(e){
+    busy(false);
+    setStatus(e.message || "تعذر قراءة الصورة.", true);
+  }
+}
+
+$("capture").addEventListener("change", e => { readQrFromFile(e.target.files[0]); e.target.value = ""; });
+$("file").addEventListener("change", e => { readQrFromFile(e.target.files[0]); e.target.value = ""; });
+
+/* ---------- الكاميرا المباشرة ---------- */
+let stream = null, raf = null;
+
+async function startCam(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+  }catch{
+    setStatus("تعذر فتح الكاميرا. استخدم التقاط الصورة بدلاً منها.", true);
+    return;
+  }
+  const v = $("video");
+  v.srcObject = stream;
+  v.classList.add("on");
+  $("camEmpty").style.display = "none";
+  $("camStart").style.display = "none";
+  $("camStop").style.display = "";
+  setStatus("وجّه الكاميرا نحو كود QR.");
+  await v.play();
+  scanLoop();
+}
+
+async function scanLoop(){
+  const v = $("video");
+  if(!stream) return;
+  if(v.readyState === v.HAVE_ENOUGH_DATA){
+    let text = null;
+    try{ text = await decodeQr(v, v.videoWidth, v.videoHeight); }catch{}
+    if(text){
+      stopCam();
+      analyze(text);
+      return;
+    }
+  }
+  raf = requestAnimationFrame(scanLoop);
+}
+
+function stopCam(){
+  if(stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  cancelAnimationFrame(raf);
+  $("video").classList.remove("on");
+  $("camEmpty").style.display = "";
+  $("camStart").style.display = "";
+  $("camStop").style.display = "none";
+}
+
+$("camStart").addEventListener("click", startCam);
+$("camStop").addEventListener("click", () => { stopCam(); setStatus(""); });
+</script>
+</body>
+</html>
